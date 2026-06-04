@@ -1,0 +1,152 @@
+let wgsl = inherit("../tree-sitter-wgsl/grammar.tsg")
+
+macro comma_sep1(item: rule_t) rule_t { seq(item, repeat(seq(",", item))) }
+macro double_colon_sep1(item: rule_t) rule_t { seq(item, repeat(seq("::", item))) }
+
+macro preprocessor(command: str_t) rule_t {
+    alias(regexp(concat("#[ \t]*", command)), concat("#", command))
+}
+
+grammar {
+    language: "wgsl_bevy",
+    inherits: wgsl,
+}
+
+override rule _declaration {
+    choice(
+        preproc_import,
+        define_import_path,
+        preproc_ifdef,
+        wgsl::_declaration,
+    )
+}
+
+override rule _statement {
+    choice(
+        preproc_import,
+        alias(preproc_ifdef_in_statement, preproc_ifdef),
+        wgsl::_statement,
+    )
+}
+
+override rule function_declaration {
+    choice(
+        seq(optional("virtual"), wgsl::function_declaration),
+        seq(
+            "override",
+            repeat(attribute),
+            "fn",
+            field(name, import_path),
+            "(",
+            field(parameters, optional(parameter_list)),
+            ")",
+            field(type, optional(function_return_type_declaration)),
+            field(body, compound_statement),
+        ),
+    )
+}
+
+override rule struct_declaration {
+    seq(
+        "struct",
+        field(name, identifier),
+        "{",
+        _struct_declaration_content,
+        "}",
+    )
+}
+
+rule _struct_declaration_content {
+    seq(
+        repeat(choice(
+            seq(struct_member, ","),
+            preproc_import,
+            alias(preproc_ifdef_in_struct_declaration, preproc_ifdef),
+        )),
+        choice(
+            struct_member,
+            preproc_import,
+            alias(preproc_ifdef_in_struct_declaration, preproc_ifdef),
+        ),
+        optional(","),
+    )
+}
+
+rule preproc_import {
+    seq(
+        preprocessor("import"),
+        field(path, choice(import_path)),
+        optional(choice(comma_sep1(identifier), field(alias, alias))),
+        "\n",
+    )
+}
+
+rule define_import_path {
+    seq(
+        preprocessor("define_import_path"),
+        field(path, choice(import_path)),
+        "\n",
+    )
+}
+
+rule import_path { double_colon_sep1(identifier) }
+
+rule alias { seq("as", identifier) }
+
+// preprocIf('') - content = _declaration
+rule preproc_ifdef {
+    seq(
+        choice(preprocessor("ifdef"), preprocessor("ifndef")),
+        field(name, identifier),
+        repeat(_declaration),
+        field(alternative, optional(choice(preproc_else))),
+        preprocessor("endif"),
+    )
+}
+
+rule preproc_else { seq(preprocessor("else"), repeat(_declaration)) }
+
+// preprocIf('_in_statement') - content = _statement
+rule preproc_ifdef_in_statement {
+    seq(
+        choice(preprocessor("ifdef"), preprocessor("ifndef")),
+        field(name, identifier),
+        repeat(_statement),
+        field(alternative, optional(choice(alias(preproc_else_in_statement, preproc_else)))),
+        preprocessor("endif"),
+    )
+}
+
+rule preproc_else_in_statement { seq(preprocessor("else"), repeat(_statement)) }
+
+// preprocIf('_in_struct_declaration') - content = seq(choice(struct_member, preproc_import, alias(preproc_ifdef_in_struct_declaration, preproc_ifdef)), optional(","))
+rule preproc_ifdef_in_struct_declaration {
+    seq(
+        choice(preprocessor("ifdef"), preprocessor("ifndef")),
+        field(name, identifier),
+        repeat(seq(
+            choice(
+                struct_member,
+                preproc_import,
+                alias(preproc_ifdef_in_struct_declaration, preproc_ifdef),
+            ),
+            optional(","),
+        )),
+        field(alternative, optional(choice(alias(preproc_else_in_struct_declaration, preproc_else)))),
+        preprocessor("endif"),
+    )
+}
+
+rule preproc_else_in_struct_declaration {
+    seq(
+        preprocessor("else"),
+        repeat(seq(
+            choice(
+                struct_member,
+                preproc_import,
+                alias(preproc_ifdef_in_struct_declaration, preproc_ifdef),
+            ),
+            optional(","),
+        )),
+    )
+}
