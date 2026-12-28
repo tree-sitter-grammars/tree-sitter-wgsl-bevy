@@ -58,8 +58,7 @@ override fn Lighting::point_light (world_position: vec3<f32>) -> vec3<f32> {
       (variable_statement
         (identifier)
         (ERROR
-          (type_declaration
-            (identifier)))
+          (identifier))
         (type_constructor_or_function_call_expression
           (type_declaration
             (identifier))
