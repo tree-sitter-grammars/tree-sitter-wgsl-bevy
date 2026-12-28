@@ -1,6 +1,6 @@
-const WGSL = require("tree-sitter-wgsl/grammar")
+import WGSL from "tree-sitter-wgsl/grammar.js";
 
-module.exports = grammar(WGSL, {
+export default grammar(WGSL, {
     name: 'wgsl_bevy',
 
     rules: {

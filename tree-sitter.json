@@ -3,13 +3,13 @@
   "grammars": [
     {
       "name": "wgsl_bevy",
+      "camelcase": "WGSLBevy",
       "title": "Bevy",
       "scope": "source.bevy",
-      "camelcase": "WGSLBevy",
-      "class-name": "TreeSitterWGSLBevy",
       "file-types": [
         "wgsl"
-      ]
+      ],
+      "class-name": "TreeSitterWGSLBevy"
     }
   ],
   "metadata": {
@@ -24,5 +24,15 @@
     "links": {
       "repository": "https://github.com/tree-sitter-grammars/tree-sitter-wgsl-bevy"
     }
+  },
+  "bindings": {
+    "c": true,
+    "go": true,
+    "java": false,
+    "node": true,
+    "python": true,
+    "rust": true,
+    "swift": true,
+    "zig": false
   }
 }
