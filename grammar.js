@@ -3,6 +3,11 @@ import WGSL from "tree-sitter-wgsl/grammar.js";
 export default grammar(WGSL, {
     name: 'wgsl_bevy',
 
+    // `bevy_pbr::{a, b}` continues the path with `::` before the grouped list.
+    conflicts: $ => [
+        [$.import_path],
+    ],
+
     rules: {
         _declaration: ($, original) => choice(
             $.preproc_import,
@@ -52,8 +57,33 @@ export default grammar(WGSL, {
             field('path', choice(
                 $.import_path,
             )),
-            optional(choice(commaSep1($.identifier), field("alias", $.alias))),
+            optional(choice(
+                commaSep1($.identifier),
+                field("alias", $.alias),
+                $.import_list,
+            )),
             '\n'
+        ),
+        // Grouped imports, e.g. `#import bevy_pbr::{a, b::c as d, e::{f}}`.
+        // Items may be separated by commas or newlines, with an optional trailing comma.
+        import_list: $ => seq(
+            '::',
+            '{',
+            optional(seq(
+                $.import_item,
+                repeat(seq(
+                            ',',
+                            optional($.import_item),
+                )),
+            )),
+            '}',
+        ),
+        import_item: $ => seq(
+            $.import_path,
+            optional(choice(
+                field("alias", $.alias),
+                $.import_list,
+            )),
         ),
         define_import_path: $ => seq(
             preprocessor('define_import_path'),

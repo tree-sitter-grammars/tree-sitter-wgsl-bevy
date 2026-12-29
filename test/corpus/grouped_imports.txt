@@ -1,0 +1,62 @@
+================================================================================
+Grouped imports
+================================================================================
+
+#import bevy_pbr::{
+    pbr_fragment::pbr_input_from_standard_material,
+    pbr_functions::alpha_discard,
+}
+
+fn f() {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (preproc_import
+    path: (import_path
+      (identifier))
+    (import_list
+      (import_item
+        (import_path
+          (identifier)
+          (identifier)))
+      (import_item
+        (import_path
+          (identifier)
+          (identifier)))))
+  (function_declaration
+    name: (identifier)
+    body: (compound_statement)))
+
+================================================================================
+Grouped imports with aliases and nested lists
+================================================================================
+
+#import bevy_pbr::{a, b::c as d, e::{f, g},}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (preproc_import
+    path: (import_path
+      (identifier))
+    (import_list
+      (import_item
+        (import_path
+          (identifier)))
+      (import_item
+        (import_path
+          (identifier)
+          (identifier))
+        alias: (alias
+          (identifier)))
+      (import_item
+        (import_path
+          (identifier))
+        (import_list
+          (import_item
+            (import_path
+              (identifier)))
+          (import_item
+            (import_path
+              (identifier))))))))
